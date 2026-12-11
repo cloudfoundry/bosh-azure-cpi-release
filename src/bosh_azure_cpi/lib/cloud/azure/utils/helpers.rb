@@ -657,7 +657,7 @@ module Bosh::AzureCloud
     end
 
     def uri_escape(raw_uri)
-      CGI.escape(raw_uri).sub('%2F', '/')
+      CGI.escape(raw_uri).gsub('%2F', '/')
     end
   end
 end

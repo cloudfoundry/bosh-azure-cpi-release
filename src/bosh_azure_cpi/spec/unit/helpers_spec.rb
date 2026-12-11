@@ -1221,4 +1221,18 @@ describe Bosh::AzureCloud::Helpers do
       end
     end
   end
+
+  describe '#uri_escape' do
+    it 'escapes special characters in a single segment' do
+      expect(helpers_tester.uri_escape('my-resource?foo=bar&baz=1')).to eq('my-resource%3Ffoo%3Dbar%26baz%3D1')
+    end
+
+    it 'preserves all forward slashes across multiple path segments' do
+      expect(helpers_tester.uri_escape('/a/b/c?d=1&e=2')).to eq('/a/b/c%3Fd%3D1%26e%3D2')
+    end
+
+    it 'does not unescape literal percent-encoded slashes in the input' do
+      expect(helpers_tester.uri_escape('a%2Fb/c%2Fd')).to eq('a%252Fb/c%252Fd')
+    end
+  end
 end
