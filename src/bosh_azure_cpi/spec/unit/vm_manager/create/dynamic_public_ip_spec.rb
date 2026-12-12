@@ -273,8 +273,7 @@ describe Bosh::AzureCloud::VMManager do
               end
 
               it 'should raise an error' do
-                expect(azure_client).to receive(:create_public_ip)
-                  .with(MOCK_RESOURCE_GROUP_NAME, public_ip_params)
+                expect(azure_client).not_to receive(:create_public_ip)
                 expect(azure_client).to receive(:delete_public_ip).with(MOCK_RESOURCE_GROUP_NAME, vm_name)
                 # NOTE: For some reason, the following mock is needed when a `cloud_error` is raised
                 allow(azure_client).to receive(:list_network_interfaces_by_keyword)
@@ -283,7 +282,9 @@ describe Bosh::AzureCloud::VMManager do
 
                 expect do
                   vm_manager_for_pip.create(bosh_vm_meta, location, vm_props, disk_cids, network_configurator, env, agent_util, network_spec, config)
-                end.to raise_error(/('fake-lb-name' does not have a backend_pool named 'invalid-pool-name': \{name: "fake-lb-name", backend_address_pools: \[\{name: "fake-pool-name", id: "fake-pool-id", ).*/)
+                end.to raise_error(Bosh::Clouds::VMCreationFailed) do |error|
+                  expect(error.message).to include("'fake-lb-name' does not have a backend_pool named 'invalid-pool-name'")
+                end
               end
             end
           end
@@ -515,7 +516,9 @@ describe Bosh::AzureCloud::VMManager do
 
                 expect do
                   vm_manager_for_pip.create(bosh_vm_meta, location, vm_props, disk_cids, network_configurator, env, agent_util, network_spec, config)
-                end.to raise_error(/('fake-ag-name' does not have a backend_pool named 'invalid-pool-name': \{name: "fake-ag-name", backend_address_pools: \[\{name: "fake-pool-name", id: "fake-pool-id", ).*/)
+                end.to raise_error(Bosh::Clouds::VMCreationFailed) do |error|
+                  expect(error.message).to include("'fake-ag-name' does not have a backend_pool named 'invalid-pool-name': #{application_gateway}")
+                end
               end
             end
           end
