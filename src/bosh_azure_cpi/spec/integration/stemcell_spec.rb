@@ -70,10 +70,16 @@ describe Bosh::AzureCloud::Cloud do
           expect(stemcell_info.uri).to include "/Microsoft.Compute/galleries/#{@compute_gallery_name}/images/"
           image_data = JSON.parse(stemcell_info.image)
           generation = stemcell_properties.fetch('generation')
-          expect(generation).not_to be_nil
-          expected_offer = generation.downcase == 'gen1' ? stemcell_properties['name'] : "#{stemcell_properties['name']}-#{generation}"
-          expect(image_data['offer']).to eq expected_offer
-          expect(image_data['sku']).to eq generation
+          architecture = Bosh::AzureCloud::Helpers::CpuArchitecture.normalize(stemcell_properties.fetch('architecture'))
+          expect(image_data['offer']).to eq stemcell_properties['name']
+          expect(image_data['sku']).to start_with("#{generation}-#{architecture.downcase}")
+
+          # Verify the image definition matches the stemcell
+          image_definition_name = stemcell_info.metadata['compute_gallery_image_definition']
+          expect(image_definition_name).to eq("#{image_data['offer']}-#{image_data['sku']}")
+          image_definition = azure_client.get_gallery_image_definition(@compute_gallery_name, image_definition_name)
+          expect(image_definition.dig('properties', 'architecture')).to eq(architecture)
+          expect(image_definition.dig('properties', 'hyperVGeneration')).to eq(generation.sub('gen', 'V'))
 
           # Replicate image into other location
           other_location = ['eastus', 'East US'].include?(@azure_config.location) ? 'West US' : 'East US'
